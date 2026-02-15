@@ -1,0 +1,52 @@
+#!/bin/bash
+set -e
+
+### ================= Build Step ================= ###
+echo "=== BUILD STEP: Fetching advice ==="
+
+# Fetch advice from API
+curl -s https://api.adviceslip.com/advice -o advice.json
+
+# Extract advice text
+jq -r '.slip.advice' advice.json > advice.message
+
+echo "Advice fetched and saved to advice.message"
+echo "=== BUILD STEP COMPLETED ==="
+
+
+### ================= Test Step ================= ###
+echo "=== TEST STEP: Checking advice length ==="
+
+# Count words
+word_count=$(wc -w < advice.message)
+
+if [ "$word_count" -gt 5 ]; then
+  echo "Advice has more than 5 words"
+else
+  echo "Advice '$(cat advice.message)' has 5 words or less"
+fi
+
+echo "=== TEST STEP COMPLETED ==="
+
+
+### ================= Deploy Step ================= ###
+echo "=== DEPLOY STEP: Displaying advice with cowsay ==="
+
+COWSAY_BIN="/usr/games/cowsay"
+COW_DIR="/usr/share/cowsay/cows"
+
+# Verify cowsay exists
+if [ ! -x "$COWSAY_BIN" ]; then
+  echo "ERROR: cowsay not found at $COWSAY_BIN"
+  exit 1
+fi
+
+# Pick random cow if directory exists
+if [ -d "$COW_DIR" ]; then
+  RANDOM_COW=$(ls "$COW_DIR" | shuf -n 1)
+  "$COWSAY_BIN" -f "$RANDOM_COW" < advice.message
+else
+  "$COWSAY_BIN" < advice.message
+fi
+
+echo "=== DEPLOY STEP COMPLETED ==="
